@@ -1,0 +1,1497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Runway Rush: Backstage Beat | Superavy Games</title>
+  <!-- Tailwind CSS for responsive layout & utility styling -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- PeerJS for optional live backstage room sync -->
+  <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+  <!-- Google Fonts: Playfair Display & Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,800;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg-velvet: #140b18;
+      --bg-panel: #221329;
+      --rose-gold: #e8a598;
+      --champagne: #f7e3c8;
+      --gold-glow: #ffd166;
+      --magenta-pop: #ff3b8d;
+      --emerald-ok: #2ec4b6;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: radial-gradient(circle at 50% 0%, #2d1636 0%, #140b18 70%, #0b050d 100%);
+      color: var(--champagne);
+      min-height: 100dvh;
+      overflow-x: hidden;
+    }
+
+    .font-editorial {
+      font-family: 'Playfair Display', serif;
+    }
+
+    /* Hollywood Vanity Bulb Frame */
+    .vanity-frame {
+      position: relative;
+      background: linear-gradient(145deg, #2b1833, #180c1d);
+      border: 3px solid var(--rose-gold);
+      box-shadow:
+        0 0 28px rgba(232, 165, 152, 0.25),
+        inset 0 0 24px rgba(0, 0, 0, 0.8);
+      border-radius: 24px;
+    }
+
+    .vanity-bulb {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #ffffff 0%, #ffe6a3 55%, #f4a261 100%);
+      box-shadow: 0 0 10px #ffd166, 0 0 18px rgba(255, 209, 102, 0.65);
+      animation: bulbPulse 2.4s infinite alternate ease-in-out;
+    }
+
+    .vanity-bulb:nth-child(even) {
+      animation-delay: 1.2s;
+    }
+
+    @keyframes bulbPulse {
+      0% { opacity: 0.78; transform: scale(0.95); }
+      100% { opacity: 1; transform: scale(1.08); }
+    }
+
+    /* Spotlight Fever Glow */
+    .fever-active {
+      border-color: #ffd166 !important;
+      box-shadow:
+        0 0 36px rgba(255, 209, 102, 0.75),
+        0 0 70px rgba(255, 59, 141, 0.45),
+        inset 0 0 24px rgba(255, 209, 102, 0.25) !important;
+      animation: feverBorder 0.6s infinite alternate;
+    }
+
+    @keyframes feverBorder {
+      from { transform: scale(1); }
+      to { transform: scale(1.01); }
+    }
+
+    /* Tactile Cosmetic Swatch & Tool Buttons */
+    .cosmetic-btn {
+      transition: transform 0.14s cubic-bezier(0.2, 0.9, 0.3, 1.2), box-shadow 0.15s ease, border-color 0.15s ease;
+    }
+
+    .cosmetic-btn:active {
+      transform: scale(0.92);
+    }
+
+    .cosmetic-btn.selected {
+      transform: translateY(-4px) scale(1.05);
+      border-color: #ffd166;
+      box-shadow: 0 8px 18px rgba(255, 209, 102, 0.4);
+    }
+
+    /* Glossy Runway Action Button */
+    .btn-glam {
+      background: linear-gradient(135deg, #ff3b8d 0%, #d92672 50%, #9b1b5a 100%);
+      border: 1px solid rgba(255, 224, 236, 0.45);
+      box-shadow: 0 6px 20px rgba(255, 59, 141, 0.45);
+      transition: all 0.18s ease;
+    }
+
+    .btn-glam:hover {
+      filter: brightness(1.1);
+      transform: translateY(-1px);
+    }
+
+    .btn-glam:active {
+      transform: translateY(1px) scale(0.98);
+    }
+
+    /* Custom Scrollbar for Backstage Feed */
+    .thin-scroll::-webkit-scrollbar {
+      width: 5px;
+    }
+    .thin-scroll::-webkit-scrollbar-track {
+      background: rgba(255, 255, 255, 0.04);
+      border-radius: 99px;
+    }
+    .thin-scroll::-webkit-scrollbar-thumb {
+      background: rgba(232, 165, 152, 0.35);
+      border-radius: 99px;
+    }
+
+    canvas {
+      touch-action: none;
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+  </style>
+</head>
+<body class="flex flex-col items-center justify-between min-h-screen px-2 py-2 sm:px-4 sm:py-3">
+
+  <!-- TOP HEADER: Brand, Stage Info, Score & Live Feed Toggle -->
+  <header class="w-full max-w-4xl flex flex-wrap items-center justify-between gap-2 bg-[#221329]/90 backdrop-blur-md border border-[#e8a598]/30 rounded-2xl px-3 py-2 shadow-lg">
+    <div class="flex items-center gap-2.5">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-[#ff3b8d] to-[#ffd166] flex items-center justify-center shadow-md text-[#140b18] font-extrabold text-lg">
+        ✦
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="font-editorial text-base sm:text-lg font-extrabold tracking-wide text-[#f7e3c8] leading-none">
+            Runway Rush
+          </h1>
+          <span class="text-[10px] uppercase tracking-widest px-2 py-0.5 rounded-full bg-[#ff3b8d]/20 text-[#ff85b8] border border-[#ff3b8d]/40 font-bold">
+            Backstage Beat
+          </span>
+        </div>
+        <p class="text-[11px] text-[#e8a598]/80 font-medium">
+          Superavy Games • <span class="underline decoration-[#e8a598]/40">superavygames.com</span>
+        </p>
+      </div>
+    </div>
+
+    <!-- HUD Metrics -->
+    <div class="flex items-center gap-2 sm:gap-3">
+      <div class="bg-[#140b18]/80 border border-[#e8a598]/25 rounded-xl px-2.5 py-1 text-center">
+        <div class="text-[9px] uppercase tracking-wider text-[#e8a598]/70">City</div>
+        <div id="hud-city" class="text-xs sm:text-sm font-bold text-[#ffd166]">New York</div>
+      </div>
+      <div class="bg-[#140b18]/80 border border-[#e8a598]/25 rounded-xl px-2.5 py-1 text-center">
+        <div class="text-[9px] uppercase tracking-wider text-[#e8a598]/70">Score</div>
+        <div id="hud-score" class="text-xs sm:text-sm font-extrabold text-white">0 / 1200</div>
+      </div>
+      <div class="bg-[#140b18]/80 border border-[#e8a598]/25 rounded-xl px-2.5 py-1 text-center">
+        <div class="text-[9px] uppercase tracking-wider text-[#e8a598]/70">Cash</div>
+        <div id="hud-cash" class="text-xs sm:text-sm font-extrabold text-[#2ec4b6]">$0</div>
+      </div>
+      <div id="streak-badge" class="bg-[#140b18]/80 border border-[#e8a598]/25 rounded-xl px-2.5 py-1 text-center transition-all">
+        <div class="text-[9px] uppercase tracking-wider text-[#e8a598]/70">Streak</div>
+        <div id="hud-streak" class="text-xs sm:text-sm font-extrabold text-[#ff85b8]">0x</div>
+      </div>
+
+      <!-- Sound & Backstage Feed Toggles -->
+      <button id="btn-mute" title="Toggle Sound" class="p-2 rounded-xl bg-[#140b18]/90 border border-[#e8a598]/30 text-sm hover:border-[#ffd166] transition">
+        🔊
+      </button>
+      <button id="btn-feed-toggle" title="Backstage Live Feed" class="p-2 rounded-xl bg-[#140b18]/90 border border-[#e8a598]/30 text-xs font-bold text-[#ffd166] hover:border-[#ffd166] transition flex items-center gap-1">
+        <span>📡</span>
+        <span class="hidden sm:inline">Live Feed</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE: Vanity Mirror + Optional Live Feed Drawer -->
+  <main class="w-full max-w-4xl flex-1 flex flex-col lg:flex-row items-stretch justify-center gap-3 my-2">
+
+    <!-- CENTER STAGE: Lighted Vanity Mirror & Cosmetics Station -->
+    <section class="flex-1 flex flex-col justify-between gap-2.5">
+
+      <!-- VANITY MIRROR CONTAINER -->
+      <div id="vanity-frame" class="vanity-frame p-2.5 sm:p-3.5 flex flex-col gap-2">
+        <!-- Top Hollywood Bulbs Row -->
+        <div class="flex justify-between px-2" aria-hidden="true">
+          <span class="vanity-bulb"></span><span class="vanity-bulb"></span><span class="vanity-bulb"></span>
+          <span class="vanity-bulb"></span><span class="vanity-bulb"></span><span class="vanity-bulb"></span>
+          <span class="vanity-bulb"></span><span class="vanity-bulb"></span>
+        </div>
+
+        <!-- Pinned Look Card + Timer Bar -->
+        <div class="bg-[#140b18]/90 border border-[#e8a598]/35 rounded-xl p-2 flex flex-col gap-1.5 shadow-inner">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded-md bg-[#ffd166]/20 text-[#ffd166] border border-[#ffd166]/40 text-[10px] font-extrabold uppercase tracking-wider">
+                Look Card
+              </span>
+              <span id="look-title" class="font-editorial font-bold text-xs sm:text-sm text-white truncate">
+                Clean Girl Glow
+              </span>
+            </div>
+            <div class="flex items-center gap-2 text-xs font-bold">
+              <span id="shield-indicator" class="hidden text-[#2ec4b6] text-[11px]" title="Setting Spray Shield Active">🛡️ Shield</span>
+              <span id="timer-text" class="text-[#ffd166] tabular-nums">18.0s</span>
+            </div>
+          </div>
+
+          <!-- Target Swatch Checklist -->
+          <div id="look-targets" class="grid grid-cols-3 sm:grid-cols-4 gap-1.5">
+            <!-- Dynamically populated target steps -->
+          </div>
+
+          <!-- Countdown Progress Bar -->
+          <div class="w-full h-2 bg-black/60 rounded-full overflow-hidden border border-white/10">
+            <div id="timer-bar" class="h-full bg-gradient-to-r from-[#2ec4b6] via-[#ffd166] to-[#ff3b8d] transition-all duration-75" style="width: 100%;"></div>
+          </div>
+        </div>
+
+        <!-- INTERACTIVE MODEL CANVAS -->
+        <div id="canvas-wrapper" class="relative w-full h-[270px] sm:h-[320px] rounded-2xl overflow-hidden bg-gradient-to-b from-[#2f1b38] via-[#221229] to-[#160b1b] border border-white/10">
+          <canvas id="makeup-canvas"></canvas>
+
+          <!-- Floating Feedback Toast inside Mirror -->
+          <div id="mirror-toast" class="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-black/75 border border-[#ffd166]/50 text-xs font-bold text-[#ffd166] opacity-0 transition-opacity duration-200 whitespace-nowrap">
+            Swipe across face to blend!
+          </div>
+
+          <!-- Fever Banner -->
+          <div id="fever-banner" class="hidden pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 px-3 py-0.5 rounded-full bg-gradient-to-r from-[#ffd166] to-[#ff3b8d] text-[#140b18] text-[11px] font-extrabold uppercase tracking-wider shadow-lg animate-bounce">
+            ⚡ Spotlight Fever: Instant Tap Blend! ⚡
+          </div>
+        </div>
+
+        <!-- Bottom Hollywood Bulbs Row -->
+        <div class="flex justify-between px-2" aria-hidden="true">
+          <span class="vanity-bulb"></span><span class="vanity-bulb"></span><span class="vanity-bulb"></span>
+          <span class="vanity-bulb"></span><span class="vanity-bulb"></span><span class="vanity-bulb"></span>
+          <span class="vanity-bulb"></span><span class="vanity-bulb"></span>
+        </div>
+      </div>
+
+      <!-- VANITY TRAY: Category Tabs + Shade Palette + Send to Runway -->
+      <div class="bg-[#221329]/95 border border-[#e8a598]/35 rounded-2xl p-2.5 sm:p-3 shadow-xl flex flex-col gap-2.5">
+        <!-- Category Selector Tabs -->
+        <div class="grid grid-cols-4 gap-1.5" id="category-tabs">
+          <button data-cat="blush" class="cat-tab py-1.5 px-2 rounded-xl text-xs font-bold border border-[#e8a598]/30 bg-[#140b18] text-[#f7e3c8] flex items-center justify-center gap-1">
+            <span>🌸</span><span>Blush</span>
+          </button>
+          <button data-cat="shadow" class="cat-tab py-1.5 px-2 rounded-xl text-xs font-bold border border-[#e8a598]/30 bg-[#140b18] text-[#f7e3c8] flex items-center justify-center gap-1">
+            <span>✨</span><span>Shadow</span>
+          </button>
+          <button data-cat="liner" class="cat-tab py-1.5 px-2 rounded-xl text-xs font-bold border border-[#e8a598]/30 bg-[#140b18] text-[#f7e3c8] flex items-center justify-center gap-1">
+            <span>👁️</span><span>Liner</span>
+          </button>
+          <button data-cat="lips" class="cat-tab py-1.5 px-2 rounded-xl text-xs font-bold border border-[#e8a598]/30 bg-[#140b18] text-[#f7e3c8] flex items-center justify-center gap-1">
+            <span>💄</span><span>Lips</span>
+          </button>
+        </div>
+
+        <!-- Shade Swatches Row -->
+        <div id="swatch-palette" class="grid grid-cols-4 gap-2">
+          <!-- Populated dynamically per selected category -->
+        </div>
+
+        <!-- Bottom Action Strip -->
+        <div class="flex items-center justify-between gap-2 pt-0.5">
+          <p id="instruction-hint" class="text-[11px] sm:text-xs text-[#e8a598] font-medium">
+            1. Tap matching shade • 2. Swipe on model's face!
+          </p>
+          <button id="btn-send-runway" class="btn-glam px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold text-white tracking-wide uppercase shrink-0">
+            Send to Runway 📸
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- COLLAPSIBLE SIDEBAR: Backstage Live Feed & PeerJS Room -->
+    <aside id="live-feed-panel" class="hidden lg:flex w-full lg:w-72 bg-[#221329]/95 border border-[#e8a598]/30 rounded-2xl p-3 flex-col justify-between gap-2.5 shadow-xl">
+      <div class="flex flex-col gap-2 overflow-hidden">
+        <div class="flex items-center justify-between border-b border-white/10 pb-2">
+          <div class="flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-[#2ec4b6] animate-ping"></span>
+            <h2 class="text-xs font-extrabold uppercase tracking-wider text-[#ffd166]">Backstage Comms</h2>
+          </div>
+          <button id="btn-close-feed" class="lg:hidden text-xs text-[#e8a598] px-2 py-0.5 rounded bg-white/5">✕</button>
+        </div>
+
+        <!-- Producer & VIP Messages -->
+        <div id="feed-messages" class="thin-scroll h-44 lg:h-72 overflow-y-auto flex flex-col gap-2 pr-1 text-xs">
+          <!-- Live messages injected here -->
+        </div>
+      </div>
+
+      <!-- Optional PeerJS Co-Op / Score Room -->
+      <div class="bg-[#140b18]/90 border border-[#e8a598]/25 rounded-xl p-2.5 flex flex-col gap-1.5">
+        <div class="text-[10px] font-bold uppercase tracking-wider text-[#e8a598]">Backstage Studio Room</div>
+        <div class="flex items-center justify-between text-[11px]">
+          <span class="text-white/70">Your ID:</span>
+          <span id="peer-id-display" class="font-mono font-bold text-[#ffd166] select-all">Connecting...</span>
+        </div>
+        <div class="flex gap-1.5 mt-1">
+          <input id="peer-connect-input" type="text" placeholder="Friend's Room ID" class="w-full bg-black/50 border border-white/15 rounded-lg px-2 py-1 text-xs text-white focus:outline-none focus:border-[#ffd166]" />
+          <button id="btn-peer-connect" class="px-2.5 py-1 rounded-lg bg-[#e8a598] text-[#140b18] font-bold text-xs hover:brightness-110">
+            Link
+          </button>
+        </div>
+        <p id="peer-status" class="text-[10px] text-white/50">Share ID to stream live runway scores.</p>
+      </div>
+    </aside>
+  </main>
+
+  <!-- MODAL OVERLAY: Start Screen, Stage Clear + Upgrade Shop, Game Over -->
+  <div id="modal-overlay" class="fixed inset-0 z-50 bg-[#0b050d]/85 backdrop-blur-md flex items-center justify-center p-4">
+    <div id="modal-card" class="w-full max-w-md bg-gradient-to-b from-[#2b1735] to-[#180c1e] border-2 border-[#e8a598] rounded-3xl p-5 sm:p-6 shadow-2xl text-center flex flex-col gap-4">
+      <!-- Dynamic Modal Content -->
+    </div>
+  </div>
+
+  <script>
+    /**
+     * RUNWAY RUSH: BACKSTAGE BEAT
+     * Single-file HTML5 Canvas Game by Superavy Games (superavygames.com)
+     */
+
+    // ==========================================
+    // 1. WEB AUDIO SYNTHESIZER (Zero external files)
+    // ==========================================
+    class SoundFX {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+        this.lastBrushTime = 0;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      toggleMute() {
+        this.muted = !this.muted;
+        return this.muted;
+      }
+
+      playTone(freq, type = 'sine', duration = 0.15, vol = 0.15, slideTo = null) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (slideTo) {
+          osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
+        }
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration);
+      }
+
+      playBrush() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        if (now - this.lastBrushTime < 0.08) return;
+        this.lastBrushTime = now;
+        // Soft filtered noise burst for brush sweep
+        const bufferSize = this.ctx.sampleRate * 0.07;
+        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.sin((i / bufferSize) * Math.PI);
+        }
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = buffer;
+
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.value = 1800;
+
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(0.09, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.ctx.destination);
+        noise.start(now);
+      }
+
+      playStepComplete() {
+        this.playTone(587.33, 'triangle', 0.12, 0.16, 880);
+        setTimeout(() => this.playTone(1046.5, 'sine', 0.18, 0.14), 70);
+      }
+
+      playShutter() {
+        // Camera shutter + runway chord
+        this.playTone(900, 'square', 0.05, 0.08, 220);
+        setTimeout(() => {
+          this.playTone(523.25, 'triangle', 0.25, 0.15);
+          this.playTone(659.25, 'triangle', 0.25, 0.15);
+          this.playTone(783.99, 'triangle', 0.3, 0.15);
+        }, 60);
+      }
+
+      playError() {
+        this.playTone(190, 'sawtooth', 0.22, 0.14, 130);
+      }
+
+      playFever() {
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((n, idx) => {
+          setTimeout(() => this.playTone(n, 'triangle', 0.2, 0.16), idx * 65);
+        });
+      }
+    }
+
+    const sfx = new SoundFX();
+
+    // ==========================================
+    // 2. COSMETICS & STAGE DATA
+    // ==========================================
+    const COSMETICS = {
+      blush: [
+        { id: 'peach', name: 'Sunlit Peach', color: 'rgba(244, 132, 110, 0.55)', swatch: '#f4846e' },
+        { id: 'rose', name: 'Petal Rose', color: 'rgba(232, 86, 127, 0.55)', swatch: '#e8567f' },
+        { id: 'berry', name: 'Plum Flush', color: 'rgba(176, 58, 108, 0.58)', swatch: '#b03a6c' },
+        { id: 'bronze', name: 'Golden Glow', color: 'rgba(212, 138, 78, 0.55)', swatch: '#d48a4e' }
+      ],
+      shadow: [
+        { id: 'champagne', name: 'Champagne', color: 'rgba(245, 210, 168, 0.78)', swatch: '#f5d2a8' },
+        { id: 'smoky', name: '90s Smoky', color: 'rgba(68, 58, 82, 0.82)', swatch: '#443a52' },
+        { id: 'gold', name: '24K Gold', color: 'rgba(255, 198, 64, 0.82)', swatch: '#ffc640' },
+        { id: 'neon', name: 'Cyber Violet', color: 'rgba(176, 66, 255, 0.82)', swatch: '#b042ff' }
+      ],
+      liner: [
+        { id: 'classic', name: 'Soft Brown', color: '#4a2c2a', swatch: '#4a2c2a', wing: false },
+        { id: 'cat', name: 'Jet Wing', color: '#110d14', swatch: '#110d14', wing: true },
+        { id: 'graphic', name: 'White Graphic', color: '#f8f9fa', swatch: '#f8f9fa', wing: true },
+        { id: 'chrome', name: 'Electric Teal', color: '#00f5d4', swatch: '#00f5d4', wing: true }
+      ],
+      lips: [
+        { id: 'nude', name: 'Silk Nude', color: '#c97b74', swatch: '#c97b74', gloss: true },
+        { id: 'vamp', name: 'Grunge Berry', color: '#6b1433', swatch: '#6b1433', gloss: false },
+        { id: 'crimson', name: 'Milan Red', color: '#d90429', swatch: '#d90429', gloss: true },
+        { id: 'magenta', name: 'Paris Neon', color: '#ff1e8a', swatch: '#ff1e8a', gloss: true }
+      ]
+    };
+
+    const STAGES = [
+      {
+        city: 'New York',
+        theme: 'Clean Girl & Streetwear',
+        targetScore: 1000,
+        baseTime: 20,
+        stepsCount: 3,
+        looks: [
+          { title: 'SoHo Off-Duty', blush: 'peach', shadow: 'champagne', lips: 'nude' },
+          { title: 'Fifth Ave Latte', blush: 'bronze', shadow: 'champagne', lips: 'nude' },
+          { title: 'Tribeca Glow', blush: 'rose', shadow: 'gold', lips: 'nude' }
+        ]
+      },
+      {
+        city: 'London',
+        theme: '90s Grunge & Punk',
+        targetScore: 2400,
+        baseTime: 18,
+        stepsCount: 4,
+        looks: [
+          { title: 'Camden Velvet', blush: 'berry', shadow: 'smoky', liner: 'cat', lips: 'vamp' },
+          { title: 'Soho Midnight', blush: 'rose', shadow: 'smoky', liner: 'cat', lips: 'vamp' },
+          { title: 'Britpop Edge', blush: 'bronze', shadow: 'smoky', liner: 'classic', lips: 'nude' }
+        ]
+      },
+      {
+        city: 'Milan',
+        theme: 'Old Hollywood Glamour',
+        targetScore: 4200,
+        baseTime: 17,
+        stepsCount: 4,
+        looks: [
+          { title: 'La Dolce Vita', blush: 'rose', shadow: 'gold', liner: 'cat', lips: 'crimson' },
+          { title: 'Velvet Opera', blush: 'peach', shadow: 'champagne', liner: 'cat', lips: 'crimson' },
+          { title: 'Golden Cinema', blush: 'bronze', shadow: 'gold', liner: 'classic', lips: 'crimson' }
+        ]
+      },
+      {
+        city: 'Paris',
+        theme: 'Avant-Garde Couture',
+        targetScore: 6500,
+        baseTime: 16,
+        stepsCount: 4,
+        looks: [
+          { title: 'Cyber Louvre', blush: 'rose', shadow: 'neon', liner: 'graphic', lips: 'magenta' },
+          { title: 'Champs Élysées', blush: 'berry', shadow: 'neon', liner: 'chrome', lips: 'magenta' },
+          { title: 'Haute Chrome', blush: 'peach', shadow: 'gold', liner: 'chrome', lips: 'crimson' }
+        ]
+      }
+    ];
+
+    const MODEL_PROFILES = [
+      { name: 'Zara', skin: '#8d5524', skinShadow: '#6e3f18', hair: '#18121e', hairStyle: 'sleek', eyeColor: '#3b2416' },
+      { name: 'Elena', skin: '#f1c27d', skinShadow: '#d49e57', hair: '#4a2511', hairStyle: 'waves', eyeColor: '#2b5948' },
+      { name: 'Sora', skin: '#ffdbac', skinShadow: '#e0b480', hair: '#111118', hairStyle: 'bob', eyeColor: '#241c18' },
+      { name: 'Amara', skin: '#5c3818', skinShadow: '#42260e', hair: '#24142c', hairStyle: 'afro', eyeColor: '#291a10' },
+      { name: 'Camille', skin: '#e0ac69', skinShadow: '#c28b48', hair: '#d4a359', hairStyle: 'bun', eyeColor: '#385a7c' }
+    ];
+
+    const PRODUCER_LINES = [
+      { sender: 'Producer Maya', text: '2 minutes to curtain! Keep those brushes moving!' },
+      { sender: 'Vogue Front Row', text: 'Camera flashes are ready at the end of the catwalk.' },
+      { sender: 'Stage Manager', text: 'Tip: Hit a 5x Glam Streak to unlock Spotlight Fever!' },
+      { sender: 'Backstage Stylist', text: 'Swipe smoothly over the face to blend pigments to 100%.' },
+      { sender: 'VIP Designer', text: 'Match every swatch on the Look Card for maximum bonus cash!' }
+    ];
+
+    // ==========================================
+    // 3. GAME STATE & UPGRADES
+    // ==========================================
+    const state = {
+      screen: 'start', // 'start' | 'playing' | 'shop' | 'victory'
+      stageIndex: 0,
+      score: 0,
+      cash: 0,
+      streak: 0,
+      bestStreak: 0,
+      fever: false,
+      activeCategory: 'blush',
+      selectedSwatch: 'peach',
+      upgrades: {
+        brushLevel: 1,   // Increases swipe blend speed
+        lightLevel: 1,   // Adds +3s per level to timer
+        hasShield: false // Setting spray absorbs 1 mistake
+      },
+      model: null,
+      look: null,
+      progress: { blush: 0, shadow: 0, liner: 0, lips: 0 },
+      applied: { blush: null, shadow: null, liner: null, lips: null },
+      timeLeft: 20,
+      maxTime: 20,
+      isDragging: false,
+      pointer: { x: -100, y: -100 },
+      particles: [],
+      blinkTimer: 0,
+      isBlinking: false,
+      modelEnterAnim: 0,
+      lastFrameTime: 0
+    };
+
+    // ==========================================
+    // 4. DOM REFERENCES
+    // ==========================================
+    const canvas = document.getElementById('makeup-canvas');
+    const ctx = canvas.getContext('2d');
+    const canvasWrapper = document.getElementById('canvas-wrapper');
+    const vanityFrame = document.getElementById('vanity-frame');
+    const modalOverlay = document.getElementById('modal-overlay');
+    const modalCard = document.getElementById('modal-card');
+
+    const hudCity = document.getElementById('hud-city');
+    const hudScore = document.getElementById('hud-score');
+    const hudCash = document.getElementById('hud-cash');
+    const hudStreak = document.getElementById('hud-streak');
+    const lookTitle = document.getElementById('look-title');
+    const lookTargets = document.getElementById('look-targets');
+    const timerText = document.getElementById('timer-text');
+    const timerBar = document.getElementById('timer-bar');
+    const swatchPalette = document.getElementById('swatch-palette');
+    const mirrorToast = document.getElementById('mirror-toast');
+    const feverBanner = document.getElementById('fever-banner');
+    const shieldIndicator = document.getElementById('shield-indicator');
+    const feedMessages = document.getElementById('feed-messages');
+
+    // ==========================================
+    // 5. LIVE FEED & PEERJS ROOM
+    // ==========================================
+    let peer = null;
+    let peerConn = null;
+
+    function addFeedMessage(sender, text, highlight = false) {
+      const div = document.createElement('div');
+      div.className = `p-2 rounded-xl border ${
+        highlight
+          ? 'bg-[#ff3b8d]/20 border-[#ff3b8d]/50 text-white'
+          : 'bg-[#140b18]/75 border-white/10 text-[#f7e3c8]/90'
+      }`;
+      div.innerHTML = `<div class="text-[10px] font-bold text-[#ffd166]">${sender}</div><div class="leading-snug mt-0.5">${text}</div>`;
+      feedMessages.appendChild(div);
+      feedMessages.scrollTop = feedMessages.scrollHeight;
+    }
+
+    function initPeerRoom() {
+      try {
+        if (typeof Peer === 'undefined') return;
+        const shortCode = 'GLAM-' + Math.floor(1000 + Math.random() * 9000);
+        peer = new Peer(shortCode);
+        peer.on('open', (id) => {
+          document.getElementById('peer-id-display').textContent = id;
+        });
+        peer.on('connection', (conn) => {
+          peerConn = conn;
+          document.getElementById('peer-status').textContent = 'Connected to backstage partner!';
+          addFeedMessage('Studio Link', 'Partner joined your backstage vanity room!', true);
+          conn.on('data', (data) => {
+            if (data && data.msg) addFeedMessage('Partner Stylist', data.msg, true);
+          });
+        });
+        peer.on('error', () => {
+          document.getElementById('peer-id-display').textContent = 'Offline Mode';
+        });
+      } catch (e) {
+        document.getElementById('peer-id-display').textContent = 'Local Studio';
+      }
+    }
+
+    function broadcastPeerScore(msg) {
+      if (peerConn && peerConn.open) {
+        peerConn.send({ msg });
+      }
+    }
+
+    document.getElementById('btn-peer-connect').addEventListener('click', () => {
+      const targetId = document.getElementById('peer-connect-input').value.trim();
+      if (!targetId || !peer) return;
+      peerConn = peer.connect(targetId);
+      peerConn.on('open', () => {
+        document.getElementById('peer-status').textContent = `Linked to ${targetId}`;
+        addFeedMessage('Studio Link', `Connected to room ${targetId}!`, true);
+      });
+    });
+
+    // ==========================================
+    // 6. CANVAS RESIZING & PARTICLES
+    // ==========================================
+    function resizeCanvas() {
+      const rect = canvasWrapper.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+
+    function spawnParticles(x, y, color, count = 10) {
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 1 + Math.random() * 3.5;
+        state.particles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 1,
+          size: 2 + Math.random() * 4,
+          color,
+          alpha: 1,
+          life: 0.5 + Math.random() * 0.4
+        });
+      }
+    }
+
+    let toastTimeout = null;
+    function showMirrorToast(text) {
+      mirrorToast.textContent = text;
+      mirrorToast.style.opacity = '1';
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        mirrorToast.style.opacity = '0';
+      }, 1300);
+    }
+
+    // ==========================================
+    // 7. MODEL & LOOK GENERATION
+    // ==========================================
+    function spawnNextModel() {
+      const stage = STAGES[state.stageIndex];
+      const modelTemplate = MODEL_PROFILES[Math.floor(Math.random() * MODEL_PROFILES.length)];
+      const lookTemplate = stage.looks[Math.floor(Math.random() * stage.looks.length)];
+
+      state.model = { ...modelTemplate };
+      state.look = { ...lookTemplate };
+      state.progress = { blush: 0, shadow: 0, liner: 0, lips: 0 };
+      state.applied = { blush: null, shadow: null, liner: null, lips: null };
+
+      const bonusTime = (state.upgrades.lightLevel - 1) * 3;
+      state.maxTime = stage.baseTime + bonusTime;
+      state.timeLeft = state.maxTime;
+      state.modelEnterAnim = 1;
+
+      // Auto-select first needed category for smooth flow
+      selectCategory('blush');
+      renderLookCard();
+      updateHUD();
+    }
+
+    function getTargetSteps() {
+      const steps = ['blush', 'shadow'];
+      if (state.look.liner) steps.push('liner');
+      steps.push('lips');
+      return steps;
+    }
+
+    function renderLookCard() {
+      lookTitle.textContent = `${state.model.name} • "${state.look.title}"`;
+      const steps = getTargetSteps();
+      lookTargets.innerHTML = '';
+
+      steps.forEach((cat) => {
+        const targetId = state.look[cat];
+        const item = COSMETICS[cat].find((c) => c.id === targetId);
+        const pct = Math.round(state.progress[cat]);
+        const isDone = pct >= 100 && state.applied[cat] === targetId;
+
+        const badge = document.createElement('button');
+        badge.type = 'button';
+        badge.className = `flex items-center gap-1.5 px-2 py-1 rounded-lg border text-left transition ${
+          isDone
+            ? 'bg-[#2ec4b6]/20 border-[#2ec4b6] text-white'
+            : 'bg-black/40 border-white/15 text-[#f7e3c8] hover:border-[#ffd166]'
+        }`;
+        badge.innerHTML = `
+          <span class="w-3.5 h-3.5 rounded-full shrink-0 border border-white/50" style="background:${item.swatch}"></span>
+          <div class="min-w-0 flex-1">
+            <div class="text-[10px] font-bold truncate">${item.name}</div>
+            <div class="text-[9px] ${isDone ? 'text-[#2ec4b6] font-extrabold' : 'text-white/60'}">
+              ${isDone ? '✓ Ready' : `${pct}%`}
+            </div>
+          </div>
+        `;
+        // Tapping a Look Card target auto-selects that category for quick mobile play
+        badge.addEventListener('click', () => {
+          selectCategory(cat);
+        });
+        lookTargets.appendChild(badge);
+      });
+    }
+
+    function selectCategory(cat) {
+      state.activeCategory = cat;
+      document.querySelectorAll('.cat-tab').forEach((btn) => {
+        if (btn.dataset.cat === cat) {
+          btn.classList.add('border-[#ffd166]', 'bg-[#ff3b8d]/25', 'text-white');
+        } else {
+          btn.classList.remove('border-[#ffd166]', 'bg-[#ff3b8d]/25', 'text-white');
+        }
+      });
+
+      const list = COSMETICS[cat];
+      if (!list.some((i) => i.id === state.selectedSwatch)) {
+        state.selectedSwatch = list[0].id;
+      }
+
+      swatchPalette.innerHTML = '';
+      list.forEach((item) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        const isSel = state.selectedSwatch === item.id;
+        btn.className = `cosmetic-btn flex flex-col items-center justify-center gap-1 py-1.5 px-1 rounded-xl bg-[#140b18] border border-white/15 ${
+          isSel ? 'selected' : ''
+        }`;
+        btn.innerHTML = `
+          <span class="w-6 h-6 rounded-full shadow-inner border-2 border-white/60" style="background:${item.swatch}"></span>
+          <span class="text-[10px] font-bold text-[#f7e3c8] truncate max-w-full">${item.name}</span>
+        `;
+        btn.addEventListener('click', () => {
+          sfx.init();
+          state.selectedSwatch = item.id;
+          selectCategory(cat);
+          // In Spotlight Fever, tapping the right swatch immediately applies it!
+          if (state.fever && state.look[cat] === item.id) {
+            applyCosmeticProgress(100);
+          }
+        });
+        swatchPalette.appendChild(btn);
+      });
+    }
+
+    // ==========================================
+    // 8. MAKEUP APPLICATION & SCORING LOGIC
+    // ==========================================
+    function applyCosmeticProgress(amount) {
+      if (state.screen !== 'playing' || !state.model) return;
+      const cat = state.activeCategory;
+      const targetId = state.look[cat];
+
+      // Check if category is even needed on this look
+      if (!targetId) {
+        showMirrorToast('Not needed for this Look Card!');
+        return;
+      }
+
+      // Check if player picked the wrong shade
+      if (state.selectedSwatch !== targetId) {
+        sfx.playError();
+        if (state.upgrades.hasShield) {
+          state.upgrades.hasShield = false;
+          updateHUD();
+          showMirrorToast('🛡️ Setting Spray saved your streak!');
+        } else {
+          state.streak = 0;
+          state.fever = false;
+          updateHUD();
+          showMirrorToast('Wrong shade! Check the Look Card!');
+        }
+        return;
+      }
+
+      if (state.progress[cat] >= 100) return;
+
+      const speedMult = 1 + (state.upgrades.brushLevel - 1) * 0.35;
+      const gain = state.fever ? 100 : amount * speedMult;
+      state.progress[cat] = Math.min(100, state.progress[cat] + gain);
+      state.applied[cat] = targetId;
+
+      sfx.playBrush();
+
+      if (state.progress[cat] >= 100) {
+        sfx.playStepComplete();
+        const item = COSMETICS[cat].find((c) => c.id === targetId);
+        spawnParticles(state.pointer.x > 0 ? state.pointer.x : 180, state.pointer.y > 0 ? state.pointer.y : 150, item.swatch, 18);
+        showMirrorToast(`✨ ${item.name} perfected!`);
+
+        // Auto-advance to next incomplete category
+        const nextCat = getTargetSteps().find((s) => state.progress[s] < 100);
+        if (nextCat) {
+          selectCategory(nextCat);
+        } else {
+          showMirrorToast('📸 Look complete! Tap Send to Runway!');
+        }
+      }
+
+      renderLookCard();
+    }
+
+    function sendModelToRunway(timedOut = false) {
+      if (state.screen !== 'playing' || !state.model) return;
+      const steps = getTargetSteps();
+      const completedCount = steps.filter(
+        (cat) => state.progress[cat] >= 100 && state.applied[cat] === state.look[cat]
+      ).length;
+
+      const allPerfect = completedCount === steps.length && !timedOut;
+
+      if (allPerfect) {
+        sfx.playShutter();
+        state.streak += 1;
+        if (state.streak > state.bestStreak) state.bestStreak = state.streak;
+
+        if (state.streak >= 5 && !state.fever) {
+          state.fever = true;
+          sfx.playFever();
+          addFeedMessage('⚡ SPOTLIGHT FEVER', '5x Streak! Tap matching swatches for instant blend!', true);
+        }
+
+        const timeBonus = Math.round(state.timeLeft * 15);
+        const mult = 1 + Math.min(state.streak, 6) * 0.25;
+        const pointsEarned = Math.round((300 + timeBonus) * mult);
+        const cashEarned = Math.round(75 + state.streak * 15);
+
+        state.score += pointsEarned;
+        state.cash += cashEarned;
+
+        spawnParticles(canvasWrapper.clientWidth / 2, canvasWrapper.clientHeight / 2, '#ffd166', 32);
+        addFeedMessage(
+          `${state.model.name} Slayed the Runway!`,
+          `+${pointsEarned} pts • +$${cashEarned} (${state.streak}x Streak)`
+        );
+        broadcastPeerScore(`${state.model.name} scored ${pointsEarned} pts in ${STAGES[state.stageIndex].city}!`);
+      } else {
+        sfx.playError();
+        if (state.upgrades.hasShield && completedCount > 0) {
+          state.upgrades.hasShield = false;
+          showMirrorToast('🛡️ Setting Spray protected your streak!');
+        } else {
+          state.streak = 0;
+          state.fever = false;
+        }
+        const partialPts = completedCount * 60;
+        state.score += partialPts;
+        addFeedMessage(
+          timedOut ? '⏰ Curtain Call Missed!' : '⚠️ Incomplete Look',
+          `${completedCount}/${steps.length} steps finished (+${partialPts} pts)`
+        );
+      }
+
+      updateHUD();
+
+      // Check Stage Target Score
+      const currentStage = STAGES[state.stageIndex];
+      if (state.score >= currentStage.targetScore) {
+        if (state.stageIndex < STAGES.length - 1) {
+          openShopModal();
+        } else {
+          openVictoryModal();
+        }
+        return;
+      }
+
+      spawnNextModel();
+    }
+
+    function updateHUD() {
+      const stage = STAGES[state.stageIndex];
+      hudCity.textContent = stage.city;
+      hudScore.textContent = `${state.score} / ${stage.targetScore}`;
+      hudCash.textContent = `$${state.cash}`;
+      hudStreak.textContent = `${state.streak}x`;
+
+      if (state.fever) {
+        vanityFrame.classList.add('fever-active');
+        feverBanner.classList.remove('hidden');
+      } else {
+        vanityFrame.classList.remove('fever-active');
+        feverBanner.classList.add('hidden');
+      }
+
+      if (state.upgrades.hasShield) {
+        shieldIndicator.classList.remove('hidden');
+      } else {
+        shieldIndicator.classList.add('hidden');
+      }
+    }
+
+    // ==========================================
+    // 9. POINTER / TOUCH SWIPE HANDLING ON CANVAS
+    // ==========================================
+    function getCanvasCoords(e) {
+      const rect = canvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      return {
+        x: clientX - rect.left,
+        y: clientY - rect.top
+      };
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      sfx.init();
+      state.isDragging = true;
+      const pos = getCanvasCoords(e);
+      state.pointer = pos;
+      applyCosmeticProgress(state.fever ? 100 : 18);
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      const pos = getCanvasCoords(e);
+      const dx = pos.x - state.pointer.x;
+      const dy = pos.y - state.pointer.y;
+      const dist = Math.hypot(dx, dy);
+      state.pointer = pos;
+
+      if (state.isDragging && dist > 2) {
+        applyCosmeticProgress(dist * 0.45);
+        const cat = state.activeCategory;
+        const item = COSMETICS[cat].find((c) => c.id === state.selectedSwatch);
+        if (item && Math.random() < 0.45) {
+          spawnParticles(pos.x, pos.y, item.swatch, 2);
+        }
+      }
+    });
+
+    window.addEventListener('pointerup', () => {
+      state.isDragging = false;
+    });
+
+    // ==========================================
+    // 10. CANVAS RENDERING (Illustrated Model + Makeup)
+    // ==========================================
+    function drawModelAndMakeup(dt) {
+      const w = canvasWrapper.clientWidth;
+      const h = canvasWrapper.clientHeight;
+      ctx.clearRect(0, 0, w, h);
+
+      // Soft vanity spotlight backdrop
+      const grad = ctx.createRadialGradient(w / 2, h * 0.45, 20, w / 2, h * 0.45, w * 0.6);
+      grad.addColorStop(0, 'rgba(255, 224, 194, 0.16)');
+      grad.addColorStop(1, 'rgba(20, 11, 24, 0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+
+      if (!state.model) return;
+
+      // Slide-in animation when new model arrives
+      if (state.modelEnterAnim > 0) {
+        state.modelEnterAnim = Math.max(0, state.modelEnterAnim - dt * 3.5);
+      }
+      const offsetX = state.modelEnterAnim * 90;
+
+      // Blink timer
+      state.blinkTimer += dt;
+      if (state.blinkTimer > 3.2) {
+        state.isBlinking = true;
+        if (state.blinkTimer > 3.36) {
+          state.isBlinking = false;
+          state.blinkTimer = 0;
+        }
+      }
+
+      const cx = w / 2 + offsetX;
+      const cy = h * 0.48;
+      const scale = Math.min(w / 340, h / 310);
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(scale, scale);
+
+      const m = state.model;
+
+      // Back Hair Silhouette
+      ctx.fillStyle = m.hair;
+      if (m.hairStyle === 'afro') {
+        ctx.beginPath();
+        ctx.arc(0, -28, 92, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (m.hairStyle === 'waves') {
+        ctx.beginPath();
+        ctx.ellipse(0, 10, 84, 115, 0, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (m.hairStyle === 'bob') {
+        ctx.beginPath();
+        ctx.roundRect(-78, -88, 156, 155, 65);
+        ctx.fill();
+      } else if (m.hairStyle === 'bun') {
+        ctx.beginPath();
+        ctx.arc(0, -104, 34, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Neck & Shoulders
+      ctx.fillStyle = m.skinShadow;
+      ctx.beginPath();
+      ctx.roundRect(-24, 58, 48, 55, 12);
+      ctx.fill();
+
+      // Couture Dress Strap Top
+      ctx.fillStyle = '#ff3b8d';
+      ctx.beginPath();
+      ctx.ellipse(0, 132, 95, 42, 0, Math.PI, Math.PI * 2);
+      ctx.fill();
+
+      // Face Oval
+      ctx.fillStyle = m.skin;
+      ctx.beginPath();
+      ctx.ellipse(0, -6, 62, 78, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Soft Jawline Contour
+      ctx.strokeStyle = m.skinShadow;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // --- MAKEUP LAYER 1: BLUSH ---
+      if (state.applied.blush && state.progress.blush > 0) {
+        const blushObj = COSMETICS.blush.find((b) => b.id === state.applied.blush);
+        if (blushObj) {
+          ctx.save();
+          ctx.globalAlpha = (state.progress.blush / 100) * 0.72;
+          ctx.fillStyle = blushObj.swatch;
+          ctx.filter = 'blur(8px)';
+          ctx.beginPath();
+          ctx.ellipse(-34, 14, 17, 11, -0.2, 0, Math.PI * 2);
+          ctx.ellipse(34, 14, 17, 11, 0.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      // --- MAKEUP LAYER 2: EYESHADOW ---
+      if (state.applied.shadow && state.progress.shadow > 0) {
+        const shObj = COSMETICS.shadow.find((s) => s.id === state.applied.shadow);
+        if (shObj) {
+          ctx.save();
+          ctx.globalAlpha = (state.progress.shadow / 100) * 0.85;
+          ctx.fillStyle = shObj.swatch;
+          ctx.filter = 'blur(4px)';
+          ctx.beginPath();
+          ctx.ellipse(-26, -18, 18, 10, -0.1, Math.PI, Math.PI * 2);
+          ctx.ellipse(26, -18, 18, 10, 0.1, Math.PI, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      // Eyebrows
+      ctx.strokeStyle = m.hair;
+      ctx.lineWidth = 3.5;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-42, -31);
+      ctx.quadraticCurveTo(-26, -37, -12, -32);
+      ctx.moveTo(12, -32);
+      ctx.quadraticCurveTo(26, -37, 42, -31);
+      ctx.stroke();
+
+      // Eyes (Open or Blinking)
+      [-26, 26].forEach((ex) => {
+        if (state.isBlinking) {
+          ctx.strokeStyle = '#1d1221';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(ex - 12, -15);
+          ctx.quadraticCurveTo(ex, -11, ex + 12, -15);
+          ctx.stroke();
+        } else {
+          // Sclera
+          ctx.fillStyle = '#fff9f5';
+          ctx.beginPath();
+          ctx.ellipse(ex, -15, 12, 7, 0, 0, Math.PI * 2);
+          ctx.fill();
+          // Iris
+          ctx.fillStyle = m.eyeColor;
+          ctx.beginPath();
+          ctx.arc(ex, -15, 5.2, 0, Math.PI * 2);
+          ctx.fill();
+          // Pupil & Catchlight
+          ctx.fillStyle = '#0c080e';
+          ctx.beginPath();
+          ctx.arc(ex, -15, 2.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(ex - 1.8, -16.8, 1.3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      });
+
+      // --- MAKEUP LAYER 3: EYELINER ---
+      if (state.applied.liner && state.progress.liner > 0) {
+        const lnObj = COSMETICS.liner.find((l) => l.id === state.applied.liner);
+        if (lnObj) {
+          ctx.save();
+          ctx.globalAlpha = state.progress.liner / 100;
+          ctx.strokeStyle = lnObj.color;
+          ctx.lineWidth = 3;
+          ctx.lineCap = 'round';
+          // Left Lashline + Wing
+          ctx.beginPath();
+          ctx.moveTo(-14, -15);
+          ctx.quadraticCurveTo(-26, -23, -39, -16);
+          if (lnObj.wing) ctx.lineTo(-47, -23);
+          ctx.stroke();
+          // Right Lashline + Wing
+          ctx.beginPath();
+          ctx.moveTo(14, -15);
+          ctx.quadraticCurveTo(26, -23, 39, -16);
+          if (lnObj.wing) ctx.lineTo(47, -23);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      // Nose Highlight
+      ctx.strokeStyle = m.skinShadow;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, -8);
+      ctx.lineTo(-3, 12);
+      ctx.lineTo(3, 14);
+      ctx.stroke();
+
+      // --- MAKEUP LAYER 4: LIPS ---
+      const lipObj = state.applied.lips && state.progress.lips > 0
+        ? COSMETICS.lips.find((l) => l.id === state.applied.lips)
+        : null;
+
+      // Base natural lip shape
+      ctx.fillStyle = '#b56b65';
+      ctx.beginPath();
+      ctx.moveTo(-19, 36);
+      ctx.quadraticCurveTo(-8, 29, 0, 33);
+      ctx.quadraticCurveTo(8, 29, 19, 36);
+      ctx.quadraticCurveTo(0, 48, -19, 36);
+      ctx.fill();
+
+      if (lipObj) {
+        ctx.save();
+        ctx.globalAlpha = state.progress.lips / 100;
+        ctx.fillStyle = lipObj.color;
+        ctx.beginPath();
+        ctx.moveTo(-20, 36);
+        ctx.quadraticCurveTo(-8, 28, 0, 32);
+        ctx.quadraticCurveTo(8, 28, 20, 36);
+        ctx.quadraticCurveTo(0, 49, -20, 36);
+        ctx.fill();
+
+        if (lipObj.gloss) {
+          ctx.fillStyle = 'rgba(255,255,255,0.45)';
+          ctx.beginPath();
+          ctx.ellipse(0, 40, 8, 2.2, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      // Front Hair Parting / Bangs
+      ctx.fillStyle = m.hair;
+      ctx.beginPath();
+      ctx.moveTo(-62, -16);
+      ctx.quadraticCurveTo(-55, -86, 0, -86);
+      ctx.quadraticCurveTo(55, -86, 62, -16);
+      ctx.quadraticCurveTo(38, -64, 0, -58);
+      ctx.quadraticCurveTo(-38, -64, -62, -16);
+      ctx.fill();
+
+      ctx.restore();
+
+      // Render Glitter & Sparkle Particles
+      for (let i = state.particles.length - 1; i >= 0; i--) {
+        const p = state.particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.alpha -= dt / p.life;
+        if (p.alpha <= 0) {
+          state.particles.splice(i, 1);
+          continue;
+        }
+        ctx.save();
+        ctx.globalAlpha = p.alpha;
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Render Interactive Brush Cursor when dragging
+      if (state.isDragging) {
+        const item = COSMETICS[state.activeCategory].find((c) => c.id === state.selectedSwatch);
+        ctx.save();
+        ctx.strokeStyle = '#ffd166';
+        ctx.lineWidth = 2;
+        ctx.fillStyle = item ? item.swatch : '#ff3b8d';
+        ctx.beginPath();
+        ctx.arc(state.pointer.x, state.pointer.y, 12, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    // ==========================================
+    // 11. MODALS: START, UPGRADE SHOP, VICTORY
+    // ==========================================
+    function openStartModal() {
+      state.screen = 'start';
+      modalOverlay.classList.remove('hidden');
+      modalCard.innerHTML = `
+        <div class="inline-flex items-center justify-center mx-auto px-3 py-1 rounded-full bg-[#ff3b8d]/20 border border-[#ff3b8d]/50 text-[#ff85b8] text-xs font-extrabold uppercase tracking-widest">
+          Superavy Games Presents
+        </div>
+        <h2 class="font-editorial text-3xl sm:text-4xl font-extrabold text-white leading-tight">
+          Runway Rush:<br/><span class="text-[#ffd166] italic">Backstage Beat</span>
+        </h2>
+        <p class="text-xs sm:text-sm text-[#f7e3c8]/85 leading-relaxed">
+          Fashion Week is live! Match each model's <strong>Look Card</strong>, swipe across the vanity mirror to blend makeup fast, and build a <strong>5x Glam Streak</strong> for Spotlight Fever!
+        </p>
+        <div class="grid grid-cols-2 gap-2 text-left bg-[#140b18]/80 p-3 rounded-2xl border border-white/10 text-xs">
+          <div><span class="text-[#ffd166] font-bold">1. Tap Swatch:</span> Match Blush, Shadow, Liner & Lips</div>
+          <div><span class="text-[#2ec4b6] font-bold">2. Swipe Face:</span> Rub mirror to blend to 100%</div>
+        </div>
+        <button id="btn-start-game" class="btn-glam w-full py-3.5 rounded-2xl text-base font-extrabold text-white uppercase tracking-wider">
+          Enter Backstage Studio 💄
+        </button>
+      `;
+      document.getElementById('btn-start-game').addEventListener('click', () => {
+        sfx.init();
+        sfx.playFever();
+        state.stageIndex = 0;
+        state.score = 0;
+        state.cash = 0;
+        state.streak = 0;
+        state.fever = false;
+        state.upgrades = { brushLevel: 1, lightLevel: 1, hasShield: false };
+        state.screen = 'playing';
+        modalOverlay.classList.add('hidden');
+        spawnNextModel();
+        addFeedMessage('Producer Maya', 'Welcome to New York Fashion Week! First model in the chair!', true);
+      });
+    }
+
+    function openShopModal() {
+      state.screen = 'shop';
+      const clearedStage = STAGES[state.stageIndex];
+      const nextStage = STAGES[state.stageIndex + 1];
+      modalOverlay.classList.remove('hidden');
+
+      const renderShop = () => {
+        const brushCost = state.upgrades.brushLevel * 180;
+        const lightCost = state.upgrades.lightLevel * 200;
+        const shieldCost = 150;
+
+        modalCard.innerHTML = `
+          <div class="text-xs font-extrabold uppercase tracking-widest text-[#2ec4b6]">
+            ${clearedStage.city} Fashion Week Cleared!
+          </div>
+          <h2 class="font-editorial text-2xl sm:text-3xl font-extrabold text-white">
+            Backstage Vanity Upgrades
+          </h2>
+          <div class="text-sm font-bold text-[#ffd166]">
+            Available Cash: <span class="text-[#2ec4b6] text-lg">$${state.cash}</span>
+          </div>
+
+          <div class="flex flex-col gap-2 text-left">
+            <button id="buy-brush" class="flex items-center justify-between p-3 rounded-2xl bg-[#140b18] border border-[#e8a598]/30 hover:border-[#ffd166] transition ${state.cash < brushCost ? 'opacity-50' : ''}">
+              <div>
+                <div class="text-xs font-extrabold text-white">🖌️ Pro Sable Brushes (Lv.${state.upgrades.brushLevel})</div>
+                <div class="text-[11px] text-white/65">+35% faster swipe blending speed</div>
+              </div>
+              <span class="px-2.5 py-1 rounded-xl bg-[#2ec4b6]/20 text-[#2ec4b6] font-extrabold text-xs">$${brushCost}</span>
+            </button>
+
+            <button id="buy-light" class="flex items-center justify-between p-3 rounded-2xl bg-[#140b18] border border-[#e8a598]/30 hover:border-[#ffd166] transition ${state.cash < lightCost ? 'opacity-50' : ''}">
+              <div>
+                <div class="text-xs font-extrabold text-white">💡 LED Ring Light (Lv.${state.upgrades.lightLevel})</div>
+                <div class="text-[11px] text-white/65">+3.0s extra runway prep time per model</div>
+              </div>
+              <span class="px-2.5 py-1 rounded-xl bg-[#2ec4b6]/20 text-[#2ec4b6] font-extrabold text-xs">$${lightCost}</span>
+            </button>
+
+            <button id="buy-shield" class="flex items-center justify-between p-3 rounded-2xl bg-[#140b18] border border-[#e8a598]/30 hover:border-[#ffd166] transition ${state.upgrades.hasShield || state.cash < shieldCost ? 'opacity-50' : ''}">
+              <div>
+                <div class="text-xs font-extrabold text-white">🛡️ Luxury Setting Spray</div>
+                <div class="text-[11px] text-white/65">${state.upgrades.hasShield ? 'Active & Ready!' : 'Protects Glam Streak from 1 mistake'}</div>
+              </div>
+              <span class="px-2.5 py-1 rounded-xl bg-[#2ec4b6]/20 text-[#2ec4b6] font-extrabold text-xs">
+                ${state.upgrades.hasShield ? 'Owned' : `$${shieldCost}`}
+              </span>
+            </button>
+          </div>
+
+          <button id="btn-next-city" class="btn-glam w-full py-3 rounded-2xl text-sm font-extrabold text-white uppercase tracking-wider mt-1">
+            Fly to ${nextStage.city} (${nextStage.theme}) ✈️
+          </button>
+        `;
+
+        document.getElementById('buy-brush').onclick = () => {
+          if (state.cash >= brushCost) {
+            state.cash -= brushCost;
+            state.upgrades.brushLevel += 1;
+            sfx.playStepComplete();
+            renderShop();
+          }
+        };
+        document.getElementById('buy-light').onclick = () => {
+          if (state.cash >= lightCost) {
+            state.cash -= lightCost;
+            state.upgrades.lightLevel += 1;
+            sfx.playStepComplete();
+            renderShop();
+          }
+        };
+        document.getElementById('buy-shield').onclick = () => {
+          if (!state.upgrades.hasShield && state.cash >= shieldCost) {
+            state.cash -= shieldCost;
+            state.upgrades.hasShield = true;
+            sfx.playStepComplete();
+            renderShop();
+          }
+        };
+        document.getElementById('btn-next-city').onclick = () => {
+          state.stageIndex += 1;
+          state.screen = 'playing';
+          modalOverlay.classList.add('hidden');
+          spawnNextModel();
+          addFeedMessage(`Welcome to ${nextStage.city}!`, `Theme: ${nextStage.theme}. Target: ${nextStage.targetScore} pts!`, true);
+        };
+      };
+
+      renderShop();
+    }
+
+    function openVictoryModal() {
+      state.screen = 'victory';
+      sfx.playFever();
+      modalOverlay.classList.remove('hidden');
+      modalCard.innerHTML = `
+        <div class="text-xs font-extrabold uppercase tracking-widest text-[#ffd166]">
+          Global Fashion Icon
+        </div>
+        <h2 class="font-editorial text-3xl font-extrabold text-white">
+          Paris Couture Conquered! 👑
+        </h2>
+        <p class="text-xs sm:text-sm text-[#f7e3c8]/85">
+          You dominated New York, London, Milan, and Paris backstage!
+        </p>
+        <div class="grid grid-cols-2 gap-2 bg-[#140b18] p-3 rounded-2xl border border-[#ffd166]/40">
+          <div>
+            <div class="text-[10px] uppercase text-white/60">Final Score</div>
+            <div class="text-lg font-extrabold text-[#ffd166]">${state.score}</div>
+          </div>
+          <div>
+            <div class="text-[10px] uppercase text-white/60">Best Streak</div>
+            <div class="text-lg font-extrabold text-[#ff3b8d]">${state.bestStreak}x</div>
+          </div>
+        </div>
+        <button id="btn-play-again" class="btn-glam w-full py-3 rounded-2xl text-sm font-extrabold text-white uppercase tracking-wider">
+          New World Tour ✨
+        </button>
+      `;
+      document.getElementById('btn-play-again').onclick = openStartModal;
+    }
+
+    // ==========================================
+    // 12. MAIN ANIMATION LOOP & EVENT BINDINGS
+    // ==========================================
+    let producerCueTimer = 0;
+
+    function gameLoop(timestamp) {
+      if (!state.lastFrameTime) state.lastFrameTime = timestamp;
+      const dt = Math.min((timestamp - state.lastFrameTime) / 1000, 0.1);
+      state.lastFrameTime = timestamp;
+
+      if (state.screen === 'playing') {
+        state.timeLeft -= dt;
+        const pct = Math.max(0, (state.timeLeft / state.maxTime) * 100);
+        timerBar.style.width = `${pct}%`;
+        timerText.textContent = `${Math.max(0, state.timeLeft).toFixed(1)}s`;
+
+        if (state.timeLeft <= 0) {
+          sendModelToRunway(true);
+        }
+
+        // Periodic ambient producer chat message
+        producerCueTimer += dt;
+        if (producerCueTimer > 14) {
+          producerCueTimer = 0;
+          const cue = PRODUCER_LINES[Math.floor(Math.random() * PRODUCER_LINES.length)];
+          addFeedMessage(cue.sender, cue.text);
+        }
+      }
+
+      drawModelAndMakeup(dt);
+      requestAnimationFrame(gameLoop);
+    }
+
+    // Button Controls
+    document.getElementById('btn-send-runway').addEventListener('click', () => {
+      sendModelToRunway(false);
+    });
+
+    document.getElementById('btn-mute').addEventListener('click', (e) => {
+      const muted = sfx.toggleMute();
+      e.currentTarget.textContent = muted ? '🔇' : '🔊';
+    });
+
+    const liveFeedPanel = document.getElementById('live-feed-panel');
+    document.getElementById('btn-feed-toggle').addEventListener('click', () => {
+      liveFeedPanel.classList.toggle('hidden');
+      liveFeedPanel.classList.toggle('flex');
+    });
+
+    document.getElementById('btn-close-feed').addEventListener('click', () => {
+      liveFeedPanel.classList.add('hidden');
+      liveFeedPanel.classList.remove('flex');
+    });
+
+    // Boot Application
+    window.onload = () => {
+      resizeCanvas();
+      initPeerRoom();
+      addFeedMessage('Superavy Studio', 'Backstage vanity powered on. Ready for Fashion Week!');
+      openStartModal();
+      requestAnimationFrame(gameLoop);
+    };
+  </script>
+</body>
+</html>
